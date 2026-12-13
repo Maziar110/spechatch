@@ -91,7 +91,7 @@
 | `000074` | [Incubator Decision Ledger, Atomic Counters, Auto-Sync, and Webhooks](000074-incubator-decision-ledger-atomic-counters-auto-sync-and-webh/specification.md) | `done` | `E-0004` | `0.69.0` | 6/6 | 2026-12-11 11:26 |
 | `000075` | [ROADMAP.md Architectural Decisions Ledger and Roadmap Summarize Integration](000075-roadmap-md-architectural-decisions-ledger-and-roadmap-summar/specification.md) | `done` | `E-0004` | `0.70.0` | 5/5 | 2026-12-11 11:33 |
 | `000076` | [Interactive Decision Wizard, Scope File Picker, and Shell Autocompletion](000076-interactive-decision-wizard-scope-file-picker-and-shell-auto/specification.md) | `done` | `E-0004` | `0.71.0` | 5/5 | 2026-12-11 12:19 |
-| `000077` | [Opt-in MCP core profile (--profile core|full) and touched_files prioritization in spechatch_context](000077-opt-in-mcp-core-profile-profile-core-full-and-touched-files/specification.md) | `done` | - | `0.72.0` | 5/5 | 2026-12-11 14:03 |
+| `000077` | [Opt-in MCP core profile (--profile core\|full) and touched_files prioritization in spechatch_context](000077-opt-in-mcp-core-profile-profile-core-full-and-touched-files/specification.md) | `done` | - | `0.72.0` | 5/5 | 2026-12-11 14:03 |
 | `000078` | [Update SECURITY.md to reflect v0.72.x security guardrails, Layer 1/2 scanning, and MCP least-privilege controls](000078-update-security-md-to-reflect-v0-72-x-security-guardrails-la/specification.md) | `done` | - | `0.72.5` | 2/2 | 2026-12-13 09:13 |
 | `000079` | [Reproducible VHS Demo Clip for Architectural Decision Registry](000079-reproducible-vhs-demo-clip-for-architectural-decision-regist/specification.md) | `done` | - | `0.72.7` | 4/4 | 2026-12-13 10:59 |
 
