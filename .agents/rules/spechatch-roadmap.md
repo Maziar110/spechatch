@@ -1,16 +1,12 @@
 ---
 trigger: model_decision
-description: Register completed specs in specs/ROADMAP.md with SemVer version, spec link, description, and completion timestamp, and check off completed acceptance criteria.
+description: Regenerate specs/ROADMAP.md via spechatch roadmap sync when specs complete or decisions change, attribute linked test results, and check off completed acceptance criteria.
 ---
 <!-- managed-by: spechatch -->
 
-Whenever a spec implementation under `specs` reaches a complete status (`done`), update the spec and register it in `specs/ROADMAP.md` (creating the file if needed).
+Whenever a spec implementation under `specs` reaches a complete status (`done`) or an architectural decision changes, update the spec frontmatter and regenerate `specs/ROADMAP.md` deterministically.
 
 ## Rules:
-- Check off (`- [x]`) all completed acceptance criteria and task items in the spec before committing.
-- For test-required kinds (`epic`, `spec`, `bugfix`, `hotfix`, `code-review`), ensure all linked tests pass before marking the spec complete.
-- Record an entry in `specs/ROADMAP.md` with:
-  1. **Version**: The SemVer version in which the spec shipped.
-  2. **Spec**: Relative link to the spec file or folder.
-  3. **Description**: Concise summary of what was implemented.
-  4. **Completed At**: Completion timestamp (`YYYY-MM-DD HH:MM` or ISO 8601).
+- Check off (`- [x]`) all completed acceptance criteria (`AC-*`) and task items in the spec before committing.
+- For test-required kinds (`epic`, `spec`, `bugfix`, `hotfix`, `code-review`), run `spechatch test run` / `spechatch_test_run` (in addition to canonical project checks) so linked JUnit test health is attributed before marking the spec complete.
+- Never hand-edit generated Markdown tables in `specs/ROADMAP.md` — run `spechatch roadmap sync` (or `spechatch_roadmap_sync`) to keep both spec tables and the `## Architectural Decisions` ledger synchronized with SemVer versions, links, and timestamps.
