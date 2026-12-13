@@ -273,7 +273,7 @@ Then open the app's **Variables** page in the [Dockhold dashboard](https://app.d
 | Name | Type | Value |
 | :--- | :--- | :--- |
 | `SPECHATCH_DATABASE_URL` | variable | `$(DATABASE_URL)` (maps the injected managed database URL, so the connection string is never copied out) |
-| `SPECHATCH_AUTH_ENABLED` | secret | `true` |
+| `SPECHATCH_AUTH_ENABLED` | variable | `true` |
 | `SPECHATCH_ADMIN_USERNAME` | secret | `admin` |
 | `SPECHATCH_ADMIN_PASSWORD` | secret | a strong password |
 | `SPECHATCH_BOOTSTRAP_API_KEY` | secret | the `shk_*` key generated above |
