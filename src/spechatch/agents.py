@@ -445,10 +445,11 @@ def _render_skill_sdd(config: ProjectConfig) -> str:
     kinds_list = ", ".join(f"`{k}` (`{v}`)" for k, v in config.paths.kinds.items())
     req_tests = ", ".join(f"`{k}`" for k in config.tests.required) or "none"
     cmd_lines = "\n".join(_format_commands_block(config))
+    decisions_dir = config.resolved_decisions_dir()
 
     return f"""---
 name: spechatch-driven-development
-description: "End-to-end Spec-Driven Development (SDD) workflow for {config.project} using spechatch: constitution guardrails, specify, clarify, plan, atomic tasks, implementation, verification, and roadmap sync."
+description: "End-to-end Spec-Driven Development (SDD) workflow for {config.project} using spechatch: constitution guardrails, active architectural decisions, specify, clarify, inspect, plan, atomic tasks, implementation, verification, and roadmap sync."
 ---
 {MANAGED_MARKER}
 
@@ -459,17 +460,18 @@ Follow this phased SDD workflow for every feature, bugfix, hotfix, or architectu
 ## Project Layout (from `spechatch.project.yml`)
 - **Constitution:** `{config.paths.constitution_file}`
 - **Specs Directory:** `{config.paths.specs_dir}`
+- **Decisions Directory:** `{decisions_dir}`
 - **Roadmap File:** `{config.paths.roadmap_file}`
 - **Enforcement Mode:** `{config.mode}`
 - **Configured Kinds:** {kinds_list}
 - **Test-Required Kinds:** {req_tests}
 
 ## Workflow Phases
-1. **Constitution (Phase 0):** Read `{config.paths.constitution_file}` before drafting or editing specs.
-2. **Specify (Phase 1):** Define clear intent, scope/non-goals, and testable acceptance criteria (EARS `WHEN ... SHALL ...` or `Given/When/Then`) in `{config.paths.specs_dir}`.
-3. **Clarify (Phase 2):** Surface and resolve edge cases, empty states, and error handling — leave zero unresolved `[NEEDS CLARIFICATION]` markers before planning.
+1. **Constitution & Decisions (Phase 0):** Read `{config.paths.constitution_file}` and call `spechatch_context` (or run `spechatch decisions list`) to load active architectural decisions and rejected alternatives before drafting or editing code.
+2. **Specify (Phase 1):** Allocate specs via `spechatch new` / `spechatch_new_spec` (never invent ad-hoc IDs); define clear intent, scope/non-goals, and testable BDD (`GIVEN / WHEN / THEN`) or EARS acceptance criteria in `{config.paths.specs_dir}`.
+3. **Clarify & Inspect (Phase 2):** Run `spechatch clarify <id>` / `spechatch_clarify` and `spechatch inspect <id>` / `spechatch_inspect` — resolve edge cases, empty states, and error handling with zero unresolved `[NEEDS CLARIFICATION]` markers or template conformance errors.
 4. **Plan & Tasks (Phases 3–4):** Translate intent into `plan.md` (architecture, contracts, tests) and `tasks.md` (small, dependency-ordered chunks), then pause for human checkpoint approval.
-5. **Implement & Verify (Phases 5–6):** Execute tasks on a feature branch, run linked tests, check off acceptance criteria, and update `{config.paths.roadmap_file}` before committing.
+5. **Implement, Verify & Sync (Phases 5–6):** Execute tasks on a feature branch; run `spechatch verify --staged` (drift + governed-file decision reminder); run `spechatch test run` / `spechatch_test_run` for test-required kinds ({req_tests}) so JUnit health is attributed; check off acceptance criteria; and regenerate `{config.paths.roadmap_file}` via `spechatch roadmap sync` / `spechatch_roadmap_sync` before committing.
 
 ## Canonical Project Commands
 {cmd_lines}
@@ -477,9 +479,16 @@ Follow this phased SDD workflow for every feature, bugfix, hotfix, or architectu
 
 
 def _render_skill_context(config: ProjectConfig) -> str:
+    decisions_dir = config.resolved_decisions_dir()
+    rules_dir = (
+        f"{config.agents.compiler.source_dir.rstrip('/')}/rules/"
+        if config.agents.compiler.enabled
+        else ".agents/rules/"
+    )
+
     return f"""---
 name: spechatch-context
-description: "Start-of-session Spec-Driven Development (SDD) orientation for {config.project}: loads constitution guardrails, active specs, roadmap state, git branch status, and repo rules."
+description: "Start-of-session Spec-Driven Development (SDD) orientation for {config.project}: runs spechatch_context/status, loads constitution guardrails, active architectural decisions, active specs, roadmap/drift health, git branch status, and repo rules."
 ---
 {MANAGED_MARKER}
 
@@ -487,10 +496,12 @@ description: "Start-of-session Spec-Driven Development (SDD) orientation for {co
 
 Run this quick orientation checklist at the start of any work session:
 
-1. **Constitution Guardrails:** Read `{config.paths.constitution_file}` to load immutable stack, architecture, and security constraints.
-2. **Git State:** Run `git status` and `git branch` to confirm you are on an appropriate feature/chore/fix branch (not `main` or `develop`).
-3. **Active Specs & Roadmap:** Inspect `{config.paths.roadmap_file}` (if present) and active spec folders under `{config.paths.specs_dir}` to see in-progress, blocked, or recently completed work.
-4. **Repository Rules:** Review active rules in `.agents/rules/` so all workflow gates (testing, branching, SemVer, command entrypoints) are respected.
+1. **Automated Orientation (MCP / CLI):** Call `spechatch_context` (passing `spec_id` or `touched_files` when known) — or run `spechatch status` if MCP is unavailable — to load constitution hash, active specs, active architectural decisions, and any parse errors in one step.
+2. **Constitution Guardrails:** Read `{config.paths.constitution_file}` to load immutable stack, architecture, and security constraints.
+3. **Active Architectural Decisions:** Review `active_decisions` (or run `spechatch decisions list` / inspect `{decisions_dir}`) to respect deliberate choices, **rejected alternatives**, and governed file scopes before editing code.
+4. **Git State:** Run `git status` and `git branch` to confirm you are on an appropriate feature/chore/fix branch (not `main` or `develop`).
+5. **Active Specs, Roadmap & Health:** Inspect `{config.paths.roadmap_file}` (if present) and active spec folders under `{config.paths.specs_dir}`; run `spechatch verify` or `spechatch doctor` if drift, stale decision scopes, or parse errors are flagged.
+6. **Repository Rules:** Review active rules in `{rules_dir}` so all workflow gates (testing, branching, SemVer, command entrypoints) are respected.
 """
 
 
@@ -596,20 +607,16 @@ def _render_rule_roadmap(config: ProjectConfig) -> str:
 
     return f"""---
 trigger: model_decision
-description: Register completed specs in {config.paths.roadmap_file} with SemVer version, spec link, description, and completion timestamp, and check off completed acceptance criteria.
+description: Regenerate {config.paths.roadmap_file} via spechatch roadmap sync when specs complete or decisions change, attribute linked test results, and check off completed acceptance criteria.
 ---
 {MANAGED_MARKER}
 
-Whenever a spec implementation under `{config.paths.specs_dir}` reaches a complete status ({complete_list}), update the spec and register it in `{config.paths.roadmap_file}` (creating the file if needed).
+Whenever a spec implementation under `{config.paths.specs_dir}` reaches a complete status ({complete_list}) or an architectural decision changes, update the spec frontmatter and regenerate `{config.paths.roadmap_file}` deterministically.
 
 ## Rules:
-- Check off (`- [x]`) all completed acceptance criteria and task items in the spec before committing.
-- For test-required kinds ({req_tests}), ensure all linked tests pass before marking the spec complete.
-- Record an entry in `{config.paths.roadmap_file}` with:
-  1. **Version**: The SemVer version in which the spec shipped.
-  2. **Spec**: Relative link to the spec file or folder.
-  3. **Description**: Concise summary of what was implemented.
-  4. **Completed At**: Completion timestamp (`YYYY-MM-DD HH:MM` or ISO 8601).
+- Check off (`- [x]`) all completed acceptance criteria (`AC-*`) and task items in the spec before committing.
+- For test-required kinds ({req_tests}), run `spechatch test run` / `spechatch_test_run` (in addition to canonical project checks) so linked JUnit test health is attributed before marking the spec complete.
+- Never hand-edit generated Markdown tables in `{config.paths.roadmap_file}` — run `spechatch roadmap sync` (or `spechatch_roadmap_sync`) to keep both spec tables and the `## Architectural Decisions` ledger synchronized with SemVer versions, links, and timestamps.
 """
 
 
