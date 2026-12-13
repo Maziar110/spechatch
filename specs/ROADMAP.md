@@ -91,7 +91,7 @@
 | `000074` | [Incubator Decision Ledger, Atomic Counters, Auto-Sync, and Webhooks](000074-incubator-decision-ledger-atomic-counters-auto-sync-and-webh/specification.md) | `done` | `E-0004` | `0.69.0` | 6/6 | 2026-12-11 11:26 |
 | `000075` | [ROADMAP.md Architectural Decisions Ledger and Roadmap Summarize Integration](000075-roadmap-md-architectural-decisions-ledger-and-roadmap-summar/specification.md) | `done` | `E-0004` | `0.70.0` | 5/5 | 2026-12-11 11:33 |
 | `000076` | [Interactive Decision Wizard, Scope File Picker, and Shell Autocompletion](000076-interactive-decision-wizard-scope-file-picker-and-shell-auto/specification.md) | `done` | `E-0004` | `0.71.0` | 5/5 | 2026-12-11 12:19 |
-| `000077` | [Opt-in MCP core profile (--profile core|full) and touched_files prioritization in spechatch_context](000077-opt-in-mcp-core-profile-profile-core-full-and-touched-files/specification.md) | `done` | - | `0.72.0` | 5/5 | 2026-12-11 14:03 |
+| `000077` | [Opt-in MCP core profile (--profile core\|full) and touched_files prioritization in spechatch_context](000077-opt-in-mcp-core-profile-profile-core-full-and-touched-files/specification.md) | `done` | - | `0.72.0` | 5/5 | 2026-12-11 14:03 |
 
 ## Bugfixes
 
@@ -109,6 +109,7 @@
 | `BUG-0010` | [Resolve CodeQL alerts for CI permissions, URL parsing in webhook tests, and secret env-var output](bugfixes/BUG-0010-resolve-codeql-alerts-for-ci-permissions-url-parsing-in-webh.md) | `done` | `0.71.5` | 2026-12-11 13:38 |
 | `BUG-0011` | [Catch Incubator HTTP read timeouts and add configurable SPECHATCH_TIMEOUT and --timeout CLI override](bugfixes/BUG-0011-catch-incubator-http-read-timeouts-and-add-configurable-spec.md) | `done` | `0.72.2` | 2026-12-11 16:58 |
 | `BUG-0012` | [Make ping_database strictly read-only for SQLite without WAL mutation or file creation](bugfixes/BUG-0012-make-ping-database-strictly-read-only-for-sqlite-without-wal.md) | `done` | `0.72.3` | 2026-12-11 17:49 |
+| `BUG-0013` | [Escape Markdown pipes, brackets, and newlines in ROADMAP.md table link titles](bugfixes/BUG-0013-escape-markdown-pipes-brackets-and-newlines-in-roadmap-md-ta.md) | `done` | `0.72.4` | 2026-12-13 08:39 |
 
 ## Hotfixes
 

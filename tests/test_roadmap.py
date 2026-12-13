@@ -65,3 +65,43 @@ def test_roadmap_sync_grouped_by_kind_without_epic_duplication(tmp_path: Path) -
     assert changed2 is False
     has_drift2, _ = diff_roadmap(cfg, tmp_path)
     assert has_drift2 is False
+
+
+def test_roadmap_escapes_pipes_brackets_and_newlines_in_titles(tmp_path: Path) -> None:
+    """BUG-0013 (AC-1, AC-2): titles with |, [], or newlines never break GFM table rows."""
+    cfg = default_project_config("demo")
+
+    create_spec(cfg, tmp_path, kind="epic", title="Modes (a|b) [v1]", version="0.1.0")
+    create_spec(
+        cfg,
+        tmp_path,
+        kind="spec",
+        title="Opt-in profile (--profile core|full) [mcp]",
+        version="0.1.0",
+    )
+    create_spec(cfg, tmp_path, kind="bugfix", title="Fix A|B\nmultiline", version="0.1.1")
+    create_spec(cfg, tmp_path, kind="brainstorm", title="Explore [foo|bar] ideas")
+
+    roadmap_path, changed, _ = sync_roadmap(cfg, tmp_path)
+    assert changed is True
+    content = roadmap_path.read_text(encoding="utf-8")
+
+    assert r"[Modes (a\|b) \[v1\]](" in content
+    assert r"[Opt-in profile (--profile core\|full) \[mcp\]](" in content
+    assert r"[Fix A\|B multiline](" in content
+    assert r"[Explore \[foo\|bar\] ideas](" in content
+
+    # Every rendered table row must have the exact expected number of unescaped pipes
+    for line in content.splitlines():
+        if not line.startswith("|"):
+            continue
+        # Remove escaped pipes before counting column separators
+        unescaped = line.replace(r"\|", "")
+        if "`E-0001`" in line:
+            assert unescaped.count("|") == 7  # 6 columns
+        elif "`000001`" in line:
+            assert unescaped.count("|") == 8  # 7 columns
+        elif "`BUG-0001`" in line:
+            assert unescaped.count("|") == 6  # 5 columns
+        elif "`BS-0001`" in line:
+            assert unescaped.count("|") == 5  # 4 columns
