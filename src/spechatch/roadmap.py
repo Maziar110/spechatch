@@ -77,7 +77,12 @@ def _table_header(columns: tuple[str, ...], locale: str) -> list[str]:
 
 
 def _escape_md_cell(text: str) -> str:
-    return text.replace("|", "\\|").replace("\n", " ").strip()
+    return text.replace("\r\n", " ").replace("\n", " ").replace("|", "\\|").strip()
+
+
+def _escape_md_link_cell(text: str) -> str:
+    """Escape Markdown table pipe and link bracket characters for `[title](link)` cells."""
+    return _escape_md_cell(text).replace("[", "\\[").replace("]", "\\]")
 
 
 def _format_decision_row(
@@ -225,7 +230,7 @@ def render_roadmap(
                 version_col = f"`{epic.version}`" if epic.version else "-"
                 updated_col = epic.updated or "-"
                 lines.append(
-                    f"| `{epic.id}` | [{epic.title}]({link}) | {progress} | `{epic.status}` "
+                    f"| `{epic.id}` | [{_escape_md_link_cell(epic.title)}]({link}) | {progress} | `{epic.status}` "
                     f"| {version_col} | {updated_col} |"
                 )
         elif kind == "spec":
@@ -242,7 +247,7 @@ def render_roadmap(
                 tasks_col = f"{spec.tasks_done}/{spec.tasks_total}" if spec.tasks_total > 0 else "-"
                 updated_col = spec.updated or "-"
                 lines.append(
-                    f"| `{spec.id}` | [{spec.title}]({link}) | `{spec.status}` "
+                    f"| `{spec.id}` | [{_escape_md_link_cell(spec.title)}]({link}) | `{spec.status}` "
                     f"| {epic_col} | {version_col} | {tasks_col} | {updated_col} |"
                 )
         elif kind in ("bugfix", "hotfix"):
@@ -257,7 +262,7 @@ def render_roadmap(
                 version_col = f"`{item.version}`" if item.version else "-"
                 updated_col = item.updated or "-"
                 lines.append(
-                    f"| `{item.id}` | [{item.title}]({link}) | `{item.status}` "
+                    f"| `{item.id}` | [{_escape_md_link_cell(item.title)}]({link}) | `{item.status}` "
                     f"| {version_col} | {updated_col} |"
                 )
         else:
@@ -271,7 +276,7 @@ def render_roadmap(
                 link = _relative_link(roadmap_path, item.primary_file)
                 updated_col = item.updated or "-"
                 lines.append(
-                    f"| `{item.id}` | [{item.title}]({link}) | `{item.status}` | {updated_col} |"
+                    f"| `{item.id}` | [{_escape_md_link_cell(item.title)}]({link}) | `{item.status}` | {updated_col} |"
                 )
 
         lines.append("")
