@@ -1,4 +1,4 @@
-.PHONY: help test lint format typecheck check bump-version build-wheel refresh-completion
+.PHONY: help test lint format typecheck check bump-version build-wheel refresh-zsh-completion
 
 WHEELS_DIR ?= dist/wheels
 
