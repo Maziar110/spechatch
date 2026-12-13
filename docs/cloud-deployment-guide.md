@@ -251,7 +251,7 @@ fly deploy
 
 > Community-maintained recipe. Last tested on 2026-12-13 with `spechatch` 0.72.5.
 
-Uses Dockhold's managed Postgres, so no external database is needed. That database is private to the app, so the superuser is created on first start with the headless bootstrap variables instead of `spechatch admin init`.
+Uses Dockhold's managed Postgres, so no external database is needed. That database is private to the app, so the superuser is created on first start with the headless bootstrap variables instead of [`spechatch admin init`](./cli-reference.md#spechatch-admin-init).
 
 ```bash
 cd ~/spechatch-incubator-deploy
@@ -287,6 +287,8 @@ spechatch secret put API_KEY --shared   # paste the same shk_* key
 SPECHATCH_URL="https://spechatch-incubator-<id>.dockhold.app" spechatch healthcheck
 spechatch secret put URL https://spechatch-incubator-<id>.dockhold.app --shared
 ```
+
+Once that works, remove `SPECHATCH_ADMIN_PASSWORD` and `SPECHATCH_BOOTSTRAP_API_KEY` from the app's **Variables** page and delete them under **Secrets**. The superuser and its key are already stored in the database, so the next restart keeps them.
 
 ---
 
