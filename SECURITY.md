@@ -6,7 +6,7 @@ Security fixes are released on the latest minor version of `spechatch`:
 
 | Version | Supported |
 | :--- | :--- |
-| Latest `0.x` release (`>= 0.47.x`) | ✅ Yes |
+| Latest `0.x` release (`>= 0.72.x`) | ✅ Yes |
 | Older `0.x` releases | ❌ No |
 
 ---
@@ -21,7 +21,7 @@ Instead, report vulnerabilities privately using **GitHub Private Vulnerability R
 
 Please include as much detail as possible to help reproduce and triage the issue:
 - Affected `spechatch` version (`spechatch --version`) and Python version
-- Component affected (CLI, MCP server, Incubator API, secrets store, webhooks, or Docker image)
+- Component affected (CLI, MCP server, Agent Compiler / rules & skills packs, Security audit/scan engine, Incubator API, secrets store, webhooks, or Docker image)
 - Step-by-step reproduction instructions or minimal proof of concept
 - Potential impact and any suggested remediation
 
@@ -45,8 +45,17 @@ When running `spechatch` in team or production environments, follow these built-
    - API keys are stored as SHA-256 hashes (plaintext shown once at creation) and enforce `actor_type`. Checkpoint approvals (`spechatch approve`) require a `human` key and reject `agent`/`ci` keys with `403 Forbidden`.
    - Revoke compromised keys immediately with `spechatch incubator key revoke <key_id>` or `spechatch admin reset-password <user> --rotate-key`.
 4. **Local secret stores:**
-   - `spechatch secret` writes `~/.config/spechatch/.env` and `.spechatch/.env` with `0600` permissions (and auto-generates `.spechatch/.gitignore` so `.spechatch/.env` is never committed).
-5. **Webhook integrity:**
+   - `spechatch secret put` writes `~/.config/spechatch/.env` (project-prefixed `SPECHATCH_<SECRET_PREFIX>_<KEY>` isolation) and `.spechatch/.env` with `0600` permissions, and auto-generates `.spechatch/.gitignore` so `.spechatch/.env` is never committed.
+5. **Built-in Layer 1 & Layer 2 security gates:**
+   - Run `spechatch security audit` (Layer 1, pure Python, zero subprocesses) to detect hardcoded secrets, hidden Unicode / prompt-injection payloads in AI agent rules and skills, insecure workspace permissions, and unpinned GitHub Actions.
+   - Configure `spechatch security scan` (Layer 2) to orchestrate external scanners (e.g. Bandit, Semgrep, TruffleHog, Trivy) with normalized severity thresholds and SARIF export.
+   - Keep `agents.compiler.security_gate: true` enabled when using the Universal Agent Compiler so rules and skills are scanned before compilation across IDE targets.
+6. **MCP Server least-privilege controls:**
+   - Use `spechatch mcp --profile core` (or `SPECHATCH_MCP_PROFILE=core`) on smaller models or restricted environments to expose only the 5 essential lifecycle tools instead of the full 19-tool surface.
+   - All 19 MCP tools publish explicit `ToolAnnotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) for client/guard policy enforcement.
+   - Architectural Decision Memory (`active_decisions` via `spechatch_context`) is intentionally **read-only** over MCP; creating, superseding, or deprecating decisions is restricted to CLI + Git + human review.
+   - Direct SQLite healthchecks (`spechatch_healthcheck(db_only=true)` / `ping_database()`) open SQLite in strict read-only URI mode (`mode=ro`) without modifying journal modes or creating files on disk.
+7. **Webhook integrity:**
    - Configure a `--secret` on custom HTTP webhooks and verify the `X-Spechatch-Signature: sha256=<hex>` HMAC-SHA256 header using constant-time comparison (`hmac.compare_digest`).
-6. **Non-root container execution:**
+8. **Non-root container execution:**
    - Both the repository `Dockerfile` and `spechatch incubator init` run the Incubator server as a dedicated unprivileged `USER spechatch`.
