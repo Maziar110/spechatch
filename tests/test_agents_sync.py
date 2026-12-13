@@ -191,3 +191,110 @@ def test_list_skills_and_rules_statuses(tmp_path: Path) -> None:
     skill_file.write_text(skill_file.read_text(encoding="utf-8") + "\n# extra\n", encoding="utf-8")
     statuses = {s.name: s.status for s in list_skills(cfg, tmp_path)}
     assert statuses["spechatch-context"] == "drifted"
+
+
+def test_modernized_core_skills_and_roadmap_rule() -> None:
+    cfg = default_project_config("demo-app")
+
+    # AC-1: spechatch-context default config
+    ctx = render_skill("spechatch-context", cfg)
+    assert "name: spechatch-context" in ctx
+    assert MANAGED_MARKER in ctx
+    for token in (
+        "spechatch_context",
+        "spechatch status",
+        "specs/constitution.md",
+        "specs/decisions",
+        "active_decisions",
+        "rejected alternatives",
+        "specs/ROADMAP.md",
+        "spechatch verify",
+        "spechatch doctor",
+        "`.agents/rules/`",
+    ):
+        assert token in ctx, f"Expected '{token}' in spechatch-context"
+
+    # AC-1: compiler-aware rules path + custom decisions_dir
+    cfg.paths.decisions_dir = "docs/adrs"
+    cfg.agents.compiler.enabled = True
+    cfg.agents.compiler.source_dir = ".custom/agents"
+    ctx_compiler = render_skill("spechatch-context", cfg)
+    assert "docs/adrs" in ctx_compiler
+    assert "`.custom/agents/rules/`" in ctx_compiler
+    assert "`.agents/rules/`" not in ctx_compiler
+
+    # AC-2: spechatch-driven-development
+    sdd = render_skill("spechatch-driven-development", cfg)
+    assert "name: spechatch-driven-development" in sdd
+    assert MANAGED_MARKER in sdd
+    for token in (
+        "**Decisions Directory:** `docs/adrs`",
+        "spechatch_context",
+        "spechatch new",
+        "spechatch clarify",
+        "spechatch inspect",
+        "spechatch verify --staged",
+        "spechatch test run",
+        "spechatch_test_run",
+        "spechatch roadmap sync",
+    ):
+        assert token in sdd, f"Expected '{token}' in spechatch-driven-development"
+
+    # AC-3: spechatch-roadmap rule (including empty tests.required edge case)
+    cfg.tests.required = []
+    roadmap_rule = render_rule_pack("spechatch-core", cfg)["spechatch-roadmap.md"]
+    assert "trigger: model_decision" in roadmap_rule
+    assert MANAGED_MARKER in roadmap_rule
+    for token in (
+        "spechatch roadmap sync",
+        "spechatch_roadmap_sync",
+        "## Architectural Decisions",
+        "spechatch test run",
+        "spechatch_test_run",
+        "(none)",
+    ):
+        assert token in roadmap_rule, f"Expected '{token}' in spechatch-roadmap.md"
+
+
+def test_upgrade_safety_managed_vs_unmanaged_and_doctor_hint(tmp_path: Path) -> None:
+    from spechatch.doctor import _check_agents
+
+    cfg = default_project_config("demo-app")
+
+    # Simulate an older managed spechatch-context installed in a prior version
+    old_ctx = tmp_path / ".agents" / "skills" / "spechatch-context" / "SKILL.md"
+    old_ctx.parent.mkdir(parents=True, exist_ok=True)
+    old_ctx.write_text(
+        f"---\nname: spechatch-context\n---\n{MANAGED_MARKER}\n# Old v0.3 context\n",
+        encoding="utf-8",
+    )
+
+    # Simulate a user-customized spechatch-roadmap rule with MANAGED_MARKER removed
+    custom_roadmap = tmp_path / ".agents" / "rules" / "spechatch-roadmap.md"
+    custom_roadmap.parent.mkdir(parents=True, exist_ok=True)
+    custom_body = "---\ntrigger: model_decision\n---\n# Custom team roadmap rule\n"
+    custom_roadmap.write_text(custom_body, encoding="utf-8")
+
+    # Before sync: drifted status + doctor surfaces spechatch agents sync hint
+    skill_statuses = {s.name: s.status for s in list_skills(cfg, tmp_path)}
+    assert skill_statuses["spechatch-context"] == "drifted"
+    doctor_check = _check_agents(cfg, tmp_path)
+    assert doctor_check.status == "warn"
+    assert "spechatch agents sync" in doctor_check.hint
+
+    # Sync updates managed file in place while preserving unmanaged custom rule
+    skills_report = sync_skills(cfg, tmp_path)
+    skill_actions = {item.path.parent.name: item.action for item in skills_report.items}
+    assert skill_actions["spechatch-context"] == "update"
+    assert "spechatch_context" in old_ctx.read_text(encoding="utf-8")
+
+    rules_report = sync_rules(cfg, tmp_path)
+    rule_actions = {item.path.name: item.action for item in rules_report.items}
+    assert rule_actions["spechatch-roadmap.md"] == "skipped_unmanaged"
+    assert custom_roadmap.read_text(encoding="utf-8") == custom_body
+
+    # Explicit force=True overrides unmanaged file when requested
+    forced_report = sync_rules(cfg, tmp_path, force=True)
+    forced_actions = {item.path.name: item.action for item in forced_report.items}
+    assert forced_actions["spechatch-roadmap.md"] == "update"
+    assert "spechatch roadmap sync" in custom_roadmap.read_text(encoding="utf-8")

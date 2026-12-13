@@ -1,6 +1,6 @@
 ---
 name: spechatch-driven-development
-description: "End-to-end Spec-Driven Development (SDD) workflow for spechatch using spechatch: constitution guardrails, specify, clarify, plan, atomic tasks, implementation, verification, and roadmap sync."
+description: "End-to-end Spec-Driven Development (SDD) workflow for spechatch using spechatch: constitution guardrails, active architectural decisions, specify, clarify, inspect, plan, atomic tasks, implementation, verification, and roadmap sync."
 ---
 <!-- managed-by: spechatch -->
 
@@ -11,17 +11,18 @@ Follow this phased SDD workflow for every feature, bugfix, hotfix, or architectu
 ## Project Layout (from `spechatch.project.yml`)
 - **Constitution:** `specs/constitution.md`
 - **Specs Directory:** `specs`
+- **Decisions Directory:** `specs/decisions`
 - **Roadmap File:** `specs/ROADMAP.md`
 - **Enforcement Mode:** `strict`
 - **Configured Kinds:** `epic` (`epics`), `spec` (`.`), `bugfix` (`bugfixes`), `hotfix` (`hotfixes`), `brainstorm` (`brainstorms`), `nice-to-have` (`nice-to-have`), `code-review` (`reviews`)
 - **Test-Required Kinds:** `epic`, `spec`, `bugfix`, `hotfix`, `code-review`
 
 ## Workflow Phases
-1. **Constitution (Phase 0):** Read `specs/constitution.md` before drafting or editing specs.
-2. **Specify (Phase 1):** Define clear intent, scope/non-goals, and testable acceptance criteria (EARS `WHEN ... SHALL ...` or `Given/When/Then`) in `specs`.
-3. **Clarify (Phase 2):** Surface and resolve edge cases, empty states, and error handling — leave zero unresolved `[NEEDS CLARIFICATION]` markers before planning.
+1. **Constitution & Decisions (Phase 0):** Read `specs/constitution.md` and call `spechatch_context` (or run `spechatch decisions list`) to load active architectural decisions and rejected alternatives before drafting or editing code.
+2. **Specify (Phase 1):** Allocate specs via `spechatch new` / `spechatch_new_spec` (never invent ad-hoc IDs); define clear intent, scope/non-goals, and testable BDD (`GIVEN / WHEN / THEN`) or EARS acceptance criteria in `specs`.
+3. **Clarify & Inspect (Phase 2):** Run `spechatch clarify <id>` / `spechatch_clarify` and `spechatch inspect <id>` / `spechatch_inspect` — resolve edge cases, empty states, and error handling with zero unresolved `[NEEDS CLARIFICATION]` markers or template conformance errors.
 4. **Plan & Tasks (Phases 3–4):** Translate intent into `plan.md` (architecture, contracts, tests) and `tasks.md` (small, dependency-ordered chunks), then pause for human checkpoint approval.
-5. **Implement & Verify (Phases 5–6):** Execute tasks on a feature branch, run linked tests, check off acceptance criteria, and update `specs/ROADMAP.md` before committing.
+5. **Implement, Verify & Sync (Phases 5–6):** Execute tasks on a feature branch; run `spechatch verify --staged` (drift + governed-file decision reminder); run `spechatch test run` / `spechatch_test_run` for test-required kinds (`epic`, `spec`, `bugfix`, `hotfix`, `code-review`) so JUnit health is attributed; check off acceptance criteria; and regenerate `specs/ROADMAP.md` via `spechatch roadmap sync` / `spechatch_roadmap_sync` before committing.
 
 ## Canonical Project Commands
 - `make test` — Run test suite
