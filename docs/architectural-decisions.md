@@ -2,6 +2,8 @@
 
 > *Specs tell AI agents **what** to build. Decisions tell them **why** — and what was explicitly rejected so fresh or post-compaction sessions never cheerfully re-propose a dead end.*
 
+![Architectural Decision Registry — Record, Guard, Retire & Sync](../media/clips/architectural-decisions/clip7-architectural-decisions.gif)
+
 ---
 
 ## 1. Why Architectural Decision Memory?

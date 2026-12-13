@@ -230,3 +230,40 @@ def test_cloud_deployment_guide_exists_and_covers_recipes() -> None:
     assert missing == [], (
         f"Key cloud deployment snippets missing from docs/cloud-deployment-guide.md: {missing}"
     )
+
+
+def test_architectural_decisions_clip_assets_and_guide_link() -> None:
+    guide_path = REPO_ROOT / "docs/architectural-decisions.md"
+    assert guide_path.is_file(), "docs/architectural-decisions.md must exist"
+    guide = guide_path.read_text(encoding="utf-8")
+    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    assert "https://github.com/ctasca/spechatch/blob/main/docs/architectural-decisions.md" in readme
+
+    gif_link = "../media/clips/architectural-decisions/clip7-architectural-decisions.gif"
+    assert gif_link in guide, (
+        f"Missing clip7 GIF link in docs/architectural-decisions.md: {gif_link}"
+    )
+
+    clip_dir = REPO_ROOT / "media/clips/architectural-decisions"
+    for filename in (
+        "clip7-architectural-decisions.tape",
+        "clip7-architectural-decisions.gif",
+        "clip7-architectural-decisions.mp4",
+    ):
+        asset = clip_dir / filename
+        assert asset.is_file(), f"Missing architectural decisions clip asset: {asset}"
+        assert asset.stat().st_size > 0, f"Empty architectural decisions clip asset: {asset}"
+
+    tape = (clip_dir / "clip7-architectural-decisions.tape").read_text(encoding="utf-8")
+    for snippet in (
+        'Output "media/clips/architectural-decisions/clip7-architectural-decisions.gif"',
+        'Output "media/clips/architectural-decisions/clip7-architectural-decisions.mp4"',
+        "spechatch decisions add",
+        "spechatch decisions show",
+        "spechatch verify --staged",
+        "spechatch decisions supersede",
+        "spechatch decisions list --status all",
+        "spechatch roadmap sync",
+        "spechatch status",
+    ):
+        assert snippet in tape, f"Expected snippet missing from clip7 tape: {snippet}"
